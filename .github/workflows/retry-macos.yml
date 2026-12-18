@@ -1,0 +1,32 @@
+﻿name: Retry Unstarted macOS Builds
+
+on:
+  workflow_run:
+    workflows: ["Minecraft Launcher iOS"]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry:
+    if: ${{ github.event.workflow_run.conclusion == 'cancelled' && github.event.workflow_run.run_attempt < 5 }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Retry if macOS runner never started
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          JOBS=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs")
+          COUNT=$(echo "$JOBS" | jq '[.jobs[] | select(.conclusion == "cancelled" and (.steps | length) == 0)] | length')
+
+          if [ "$COUNT" -gt 0 ]; then
+            echo "macOS runner never started. Retrying..."
+            gh run rerun "$RUN_ID" --failed
+          else
+            echo "Not a runner startup cancellation. No retry."
+          fi
