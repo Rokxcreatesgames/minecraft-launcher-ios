@@ -1,0 +1,10 @@
+.gradle/
+build/
+JavaCore/build/
+game/
+.DS_Store
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.ipa
+*.app

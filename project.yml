@@ -1,0 +1,20 @@
+name: MinecraftLauncher
+
+options:
+  bundleIdPrefix: work.rokx
+  deploymentTarget:
+    iOS: "17.0"
+
+targets:
+  MinecraftLauncher:
+    type: application
+    platform: iOS
+    sources:
+      - path: Launcher
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: work.rokx.minecraftlauncher
+        INFOPLIST_KEY_CFBundleDisplayName: minecraft Launcher
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
