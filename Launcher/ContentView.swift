@@ -262,6 +262,7 @@ struct ModsView: View {
 struct SettingsView: View {
     @State private var showFPS = true
     @State private var enableLogs = false
+    @State private var javaTestResult = "Java runtime has not been tested."
 
     var body: some View {
         NavigationStack {
@@ -273,8 +274,19 @@ struct SettingsView: View {
 
                 Section("RUNTIME") {
                     LabeledContent("Required Java", value: "25")
-                    LabeledContent("Runtime status", value: "Not installed")
+                    LabeledContent("Runtime status", value: "OpenJDK integration test")
                     LabeledContent("Graphics backend", value: "Not configured")
+
+                    Button {
+                        javaTestResult = JavaRuntimeBridge.runHelloWorld()
+                    } label: {
+                        Label("TEST JAVA RUNTIME", systemImage: "terminal")
+                    }
+
+                    Text(javaTestResult)
+                        .font(.system(size: 12, design: .monospaced))
+                        .foregroundStyle(LauncherStyle.muted)
+                        .textSelection(.enabled)
                 }
 
                 Section("ACCOUNT") {

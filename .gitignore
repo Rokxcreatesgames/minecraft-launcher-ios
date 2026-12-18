@@ -8,3 +8,6 @@ DerivedData/
 xcuserdata/
 *.ipa
 *.app
+Runtime/
+Launcher/lib/
+Launcher/HelloWorld.jar

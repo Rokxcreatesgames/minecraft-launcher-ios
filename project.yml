@@ -9,8 +9,27 @@ targets:
   MinecraftLauncher:
     type: application
     platform: iOS
+
+    dependencies:
+      - framework: Runtime/OpenJDK/OpenJDK.xcframework/OpenJDK.xcframework
+        embed: false
+        link: true
+      - sdk: libz.tbd
+
     sources:
       - path: Launcher
+        excludes:
+          - "**/lib"
+          - "**/*.jar"
+          - "**/OpenJDK.xcframework"
+
+      - path: Launcher/lib
+        type: folder
+        buildPhase: resources
+
+      - path: Launcher/HelloWorld.jar
+        buildPhase: resources
+
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: work.rokx.minecraftlauncher
@@ -18,3 +37,6 @@ targets:
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: YES
+        SWIFT_OBJC_BRIDGING_HEADER: Launcher/MinecraftLauncher-Bridging-Header.h
+        OTHER_LDFLAGS: "-lc++"
+        ENABLE_DEBUG_DYLIB: NO
