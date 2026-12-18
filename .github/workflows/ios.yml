@@ -78,9 +78,17 @@ jobs:
           mkdir -p /tmp/xcodegen
           unzip -qo /tmp/xcodegen.zip -d /tmp/xcodegen
 
-          sudo install /tmp/xcodegen/bin/xcodegen /usr/local/bin/xcodegen
-          xcodegen --version
+          XCODEGEN_BIN="$(find /tmp/xcodegen -type f -name xcodegen | head -n 1)"
 
+          if [ -z "$XCODEGEN_BIN" ]; then
+            echo "ERROR: XcodeGen executable not found"
+            find /tmp/xcodegen -type f
+            exit 1
+          fi
+
+          chmod +x "$XCODEGEN_BIN"
+          sudo install "$XCODEGEN_BIN" /usr/local/bin/xcodegen
+          xcodegen --version
       - name: Generate Xcode project
         run: xcodegen generate
 
