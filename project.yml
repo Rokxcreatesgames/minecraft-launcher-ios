@@ -33,6 +33,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: work.rokx.minecraftlauncher
+        PRODUCT_NAME: MinecraftLauncher
         INFOPLIST_KEY_CFBundleDisplayName: minecraft Launcher
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
