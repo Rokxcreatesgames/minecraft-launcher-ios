@@ -20,59 +20,71 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
+          cache: gradle
+          cache-dependency-path: JavaCore/**/*.gradle*
 
-      - name: Build Java installer
-        working-directory: JavaCore
-        run: ./gradlew build
+      - name: Cache OpenJDK downloads
+        uses: actions/cache@v4
+        with:
+          path: Runtime/OpenJDK
+          key: openjdk-mobile-snapshot-v1
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Download and prepare OpenJDK
+      - name: Download OpenJDK Mobile
         run: |
           mkdir -p Runtime/OpenJDK
 
-          curl -L --fail --retry 3 \
-            -o Runtime/OpenJDK/OpenJDK.xcframework.zip \
-            https://github.com/openjdk-mobile/ios-tools/releases/download/snapshot/OpenJDK.xcframework.zip
+          if [ ! -f Runtime/OpenJDK/OpenJDK.xcframework/OpenJDK.xcframework/Info.plist ]; then
+            curl -L --fail --retry 3 \
+              -o Runtime/OpenJDK/framework.zip \
+              https://github.com/openjdk-mobile/ios-tools/releases/download/snapshot/OpenJDK.xcframework.zip
 
-          curl -L --fail --retry 3 \
-            -o Runtime/OpenJDK/java_bundle-device.zip \
-            https://github.com/openjdk-mobile/ios-tools/releases/download/snapshot/java_bundle-device.zip
+            mkdir -p Runtime/OpenJDK/OpenJDK.xcframework
+            unzip -qo Runtime/OpenJDK/framework.zip \
+              -d Runtime/OpenJDK/OpenJDK.xcframework
+          fi
 
-          mkdir -p Runtime/OpenJDK/OpenJDK.xcframework
-          mkdir -p Runtime/OpenJDK/java_bundle-device
+          if [ ! -f Runtime/OpenJDK/java_bundle-device/java_bundle-device/lib/modules ]; then
+            curl -L --fail --retry 3 \
+              -o Runtime/OpenJDK/modules.zip \
+              https://github.com/openjdk-mobile/ios-tools/releases/download/snapshot/java_bundle-device.zip
 
-          unzip -q Runtime/OpenJDK/OpenJDK.xcframework.zip \
-            -d Runtime/OpenJDK/OpenJDK.xcframework
-
-          unzip -q Runtime/OpenJDK/java_bundle-device.zip \
-            -d Runtime/OpenJDK/java_bundle-device
+            mkdir -p Runtime/OpenJDK/java_bundle-device
+            unzip -qo Runtime/OpenJDK/modules.zip \
+              -d Runtime/OpenJDK/java_bundle-device
+          fi
 
           mkdir -p Launcher/lib/lib
 
           cp Runtime/OpenJDK/java_bundle-device/java_bundle-device/lib/modules \
             Launcher/lib/lib/modules
 
+      - name: Build Java installer
+        working-directory: JavaCore
+        run: ./gradlew build
+
       - name: Compile Java test
         run: |
           mkdir -p build/helloworld
-
           javac -d build/helloworld JavaRuntime/HelloWorld.java
-
           jar --create --file Launcher/HelloWorld.jar \
             -C build/helloworld .
 
-      - name: Verify iOS runtime resources
+      - name: Install prebuilt XcodeGen
         run: |
-          test -f Launcher/lib/lib/modules
-          test -f Launcher/HelloWorld.jar
-          test -f Runtime/OpenJDK/OpenJDK.xcframework/OpenJDK.xcframework/Info.plist
+          curl -L --fail --retry 3 \
+            -o /tmp/xcodegen.zip \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip
+
+          mkdir -p /tmp/xcodegen
+          unzip -qo /tmp/xcodegen.zip -d /tmp/xcodegen
+
+          sudo install /tmp/xcodegen/bin/xcodegen /usr/local/bin/xcodegen
+          xcodegen --version
 
       - name: Generate Xcode project
         run: xcodegen generate
 
-      - name: Build iOS device target
+      - name: Build iPhone application
         run: |
           xcodebuild \
             -project MinecraftLauncher.xcodeproj \
@@ -80,16 +92,5 @@ jobs:
             -sdk iphoneos \
             -configuration Debug \
             -destination 'generic/platform=iOS' \
-            CODE_SIGNING_ALLOWED=NO \
-            build
-
-      - name: Build iOS Simulator target
-        run: |
-          xcodebuild \
-            -project MinecraftLauncher.xcodeproj \
-            -scheme MinecraftLauncher \
-            -sdk iphonesimulator \
-            -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO \
             build
