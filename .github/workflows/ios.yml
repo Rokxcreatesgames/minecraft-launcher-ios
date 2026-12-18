@@ -10,6 +10,7 @@ on:
 jobs:
   build:
     runs-on: macos-15-intel
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -20,17 +21,69 @@ jobs:
           distribution: temurin
           java-version: "25"
 
-      - name: Test Java installer
+      - name: Build Java installer
         working-directory: JavaCore
         run: ./gradlew build
 
       - name: Install XcodeGen
         run: brew install xcodegen
 
+      - name: Download and prepare OpenJDK
+        run: |
+          mkdir -p Runtime/OpenJDK
+
+          curl -L --fail --retry 3 \
+            -o Runtime/OpenJDK/OpenJDK.xcframework.zip \
+            https://github.com/openjdk-mobile/ios-tools/releases/download/snapshot/OpenJDK.xcframework.zip
+
+          curl -L --fail --retry 3 \
+            -o Runtime/OpenJDK/java_bundle-device.zip \
+            https://github.com/openjdk-mobile/ios-tools/releases/download/snapshot/java_bundle-device.zip
+
+          mkdir -p Runtime/OpenJDK/OpenJDK.xcframework
+          mkdir -p Runtime/OpenJDK/java_bundle-device
+
+          unzip -q Runtime/OpenJDK/OpenJDK.xcframework.zip \
+            -d Runtime/OpenJDK/OpenJDK.xcframework
+
+          unzip -q Runtime/OpenJDK/java_bundle-device.zip \
+            -d Runtime/OpenJDK/java_bundle-device
+
+          mkdir -p Launcher/lib/lib
+
+          cp Runtime/OpenJDK/java_bundle-device/java_bundle-device/lib/modules \
+            Launcher/lib/lib/modules
+
+      - name: Compile Java test
+        run: |
+          mkdir -p build/helloworld
+
+          javac -d build/helloworld JavaRuntime/HelloWorld.java
+
+          jar --create --file Launcher/HelloWorld.jar \
+            -C build/helloworld .
+
+      - name: Verify iOS runtime resources
+        run: |
+          test -f Launcher/lib/lib/modules
+          test -f Launcher/HelloWorld.jar
+          test -f Runtime/OpenJDK/OpenJDK.xcframework/OpenJDK.xcframework/Info.plist
+
       - name: Generate Xcode project
         run: xcodegen generate
 
-      - name: Build iOS application
+      - name: Build iOS device target
+        run: |
+          xcodebuild \
+            -project MinecraftLauncher.xcodeproj \
+            -scheme MinecraftLauncher \
+            -sdk iphoneos \
+            -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Build iOS Simulator target
         run: |
           xcodebuild \
             -project MinecraftLauncher.xcodeproj \
